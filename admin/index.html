@@ -1,1 +1,148 @@
 
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة إدارة الموقع | جمال الروسي</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101114;color:#eee;font-family:Tahoma,Arial,sans-serif}
+header{background:#191a20;padding:20px;border-bottom:1px solid #30313a}
+header h1{font-size:21px;margin:0 0 7px}
+header p{color:#aaa;font-size:13px;margin:0}
+.container{max-width:1100px;margin:auto;padding:20px}
+nav{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:25px}
+nav button,.action{background:#24252d;border:1px solid #383943;color:#eee;padding:11px 15px;border-radius:8px;cursor:pointer}
+nav button.active,.action.primary{background:#a88955;color:#111;border-color:#a88955}
+h2{font-size:19px;margin:15px 0}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px}
+.card,.panel{background:#191a20;border:1px solid #30313a;border-radius:12px;padding:18px;margin-bottom:15px}
+.card small{color:#aaa}
+.number{font-size:27px;margin-top:12px;color:#c8aa75}
+.panel p{color:#aaa;font-size:14px;line-height:1.8}
+input,textarea,select{width:100%;background:#101114;color:#eee;border:1px solid #383943;padding:13px;border-radius:8px;margin:7px 0 15px;font-family:inherit}
+textarea{min-height:100px;resize:vertical}
+label{font-size:14px;color:#ccc}
+button{font-family:inherit}
+.action{margin:5px 0}
+.section{display:none}
+.section.active{display:block}
+.notice{background:#28251e;border:1px solid #655435;color:#e4c78e;padding:13px;border-radius:9px;font-size:13px;line-height:1.8;margin:15px 0}
+footer{text-align:center;color:#777;padding:25px;font-size:12px}
+@media(max-width:500px){.container{padding:13px}header{padding:17px}nav button{flex:1}}
+</style>
+</head>
+<body>
+
+<header>
+<h1>جمال الروسي | لوحة الإدارة</h1>
+<p>إدارة الموقع الرسمي والمكتبة الأدبية</p>
+</header>
+
+<div class="container">
+
+<nav>
+<button class="active" onclick="show('home',this)">الرئيسية</button>
+<button onclick="show('books',this)">الكتب</button>
+<button onclick="show('quotes',this)">الاقتباسات</button>
+<button onclick="show('articles',this)">المقالات</button>
+<button onclick="show('settings',this)">الإعدادات</button>
+</nav>
+
+<section id="home" class="section active">
+<h2>مرحباً بك في لوحة الإدارة</h2>
+<div class="cards">
+<div class="card"><small>الكتب</small><div class="number">0</div></div>
+<div class="card"><small>الاقتباسات</small><div class="number">0</div></div>
+<div class="card"><small>المقالات</small><div class="number">0</div></div>
+<div class="card"><small>المحتوى المنشور</small><div class="number">0</div></div>
+</div>
+<div class="panel">
+<h2>إدارة المحتوى</h2>
+<p>من هنا ستتمكن من إضافة أعمالك الأدبية وإدارة مكتبتك واقتباساتك ومقالاتك.</p>
+<button class="action primary" onclick="show('books',document.querySelectorAll('nav button')[1])">إضافة كتاب جديد</button>
+</div>
+<div class="notice">هذه النسخة هي واجهة أولية. سنربطها بقاعدة البيانات ونظام تسجيل الدخول والحفظ الآمن في المرحلة التالية.</div>
+</section>
+
+<section id="books" class="section">
+<h2>إدارة الكتب</h2>
+<div class="panel">
+<h3>إضافة كتاب جديد</h3>
+<label>عنوان الكتاب</label>
+<input id="bookTitle" placeholder="اسم الكتاب">
+<label>اسم المؤلف</label>
+<input id="bookAuthor" placeholder="اسم المؤلف">
+<label>وصف الكتاب</label>
+<textarea id="bookDesc" placeholder="نبذة عن الكتاب"></textarea>
+<label>صورة الغلاف</label>
+<input type="file" accept="image/jpeg,image/png,image/webp">
+<label>ملف الكتاب PDF</label>
+<input type="file" accept="application/pdf">
+<label>صلاحية ملف PDF</label>
+<select><option>خاص</option><option>قراءة فقط</option><option>السماح بالتنزيل</option></select>
+<button class="action primary" onclick="alert('هذه واجهة تجريبية فقط. سنفعّل الحفظ والرفع بعد ربط الخادم.')">حفظ الكتاب</button>
+</div>
+</section>
+
+<section id="quotes" class="section">
+<h2>دفتر الاقتباسات</h2>
+<div class="panel">
+<label>نص الاقتباس</label>
+<textarea placeholder="اكتب الاقتباس هنا"></textarea>
+<label>نوع الاقتباس</label>
+<select><option>من أعمالي</option><option>من كتاب قرأته</option></select>
+<label>اسم الكتاب</label>
+<input placeholder="عنوان الكتاب">
+<label>اسم المؤلف</label>
+<input placeholder="اسم المؤلف">
+<label>تعليقك</label>
+<textarea placeholder="أضف تعليقك أو انطباعك"></textarea>
+<button class="action primary" onclick="alert('سنفعّل الحفظ بعد ربط قاعدة البيانات.')">حفظ الاقتباس</button>
+</div>
+</section>
+
+<section id="articles" class="section">
+<h2>المقالات</h2>
+<div class="panel">
+<label>عنوان المقال</label>
+<input placeholder="عنوان المقال">
+<label>مقدمة المقال</label>
+<textarea placeholder="مقدمة مختصرة"></textarea>
+<label>محتوى المقال</label>
+<textarea style="min-height:180px" placeholder="اكتب المقال هنا"></textarea>
+<button class="action primary" onclick="alert('سنفعّل نشر المقالات بعد ربط قاعدة البيانات.')">حفظ المقال</button>
+</div>
+</section>
+
+<section id="settings" class="section">
+<h2>إعدادات الإدارة</h2>
+<div class="panel">
+<h3>المستخدمون والصلاحيات</h3>
+<p>سيكون هناك ثلاثة مستويات للصلاحيات:</p>
+<p>المالك: تحكم كامل بالموقع.</p>
+<p>المحرر: إدارة المحتوى والنشر.</p>
+<p>المساعد: رفع الملفات وتجهيز المسودات.</p>
+</div>
+<div class="panel">
+<h3>أمان الملفات</h3>
+<p>ستكون ملفات الكتب خاصة افتراضياً، وسيتم تطبيق صلاحية كل كتاب من خلال الخادم.</p>
+</div>
+</section>
+
+</div>
+
+<footer>جمال الروسي © الموقع الرسمي</footer>
+
+<script>
+function show(id,button){
+document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+button.classList.add('active');
+}
+</script>
+</body>
+</html>
+
