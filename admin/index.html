@@ -3,7 +3,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>لوحة إدارة الموقع | جمال الروسي</title>
 <style>
 *{box-sizing:border-box}
@@ -30,6 +30,12 @@ button{font-family:inherit}
 .section.active{display:block}
 .notice{background:#28251e;border:1px solid #655435;color:#e4c78e;padding:13px;border-radius:9px;font-size:13px;line-height:1.8;margin:15px 0}
 footer{text-align:center;color:#777;padding:25px;font-size:12px}
+#loginArea{max-width:480px;margin:35px auto}
+#dashboard{display:none}
+.message{padding:12px;border-radius:8px;margin:12px 0;font-size:14px;line-height:1.7}
+.error{background:#402323;color:#ffbaba}
+.success{background:#203b2b;color:#b5f0c8}
+.hidden{display:none!important}
 @media(max-width:500px){.container{padding:13px}header{padding:17px}nav button{flex:1}}
 </style>
 </head>
@@ -42,6 +48,36 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 
 <div class="container">
 
+<div id="loginArea">
+<div class="panel" id="loginPanel">
+<h2>تسجيل دخول المالك</h2>
+<label>البريد الإلكتروني</label>
+<input id="loginEmail" type="email" autocomplete="username" placeholder="البريد الإلكتروني">
+<label>كلمة المرور</label>
+<input id="loginPassword" type="password" autocomplete="current-password" placeholder="كلمة المرور">
+<button class="action primary" onclick="login()">تسجيل الدخول</button>
+<button class="action" onclick="toggleSetup(true)">إنشاء حساب المالك الأول</button>
+<div id="loginMessage"></div>
+</div>
+
+<div class="panel hidden" id="setupPanel">
+<h2>إنشاء حساب المالك الأول</h2>
+<div class="notice">هذه الخطوة لإنشاء حساب المالك الأول فقط. استخدم مفتاح الإعداد الذي حفظته في Cloudflare.</div>
+<label>مفتاح الإعداد السري</label>
+<input id="setupKey" type="password" autocomplete="off" placeholder="مفتاح ADMIN_SETUP_KEY">
+<label>اسم المالك</label>
+<input id="ownerName" placeholder="اسم المالك">
+<label>البريد الإلكتروني</label>
+<input id="ownerEmail" type="email" placeholder="البريد الإلكتروني">
+<label>كلمة المرور (12 حرفاً على الأقل)</label>
+<input id="ownerPassword" type="password" autocomplete="new-password" placeholder="كلمة مرور قوية">
+<button class="action primary" onclick="createOwner()">إنشاء حساب المالك</button>
+<button class="action" onclick="toggleSetup(false)">العودة لتسجيل الدخول</button>
+<div id="setupMessage"></div>
+</div>
+</div>
+
+<div id="dashboard">
 <nav>
 <button class="active" onclick="show('home',this)">الرئيسية</button>
 <button onclick="show('books',this)">الكتب</button>
@@ -53,36 +89,39 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 <section id="home" class="section active">
 <h2>مرحباً بك في لوحة الإدارة</h2>
 <div class="cards">
-<div class="card"><small>الكتب</small><div class="number">0</div></div>
-<div class="card"><small>الاقتباسات</small><div class="number">0</div></div>
-<div class="card"><small>المقالات</small><div class="number">0</div></div>
-<div class="card"><small>المحتوى المنشور</small><div class="number">0</div></div>
+<div class="card"><small>الكتب</small><div class="number" id="bookCount">0</div></div>
+<div class="card"><small>الاقتباسات</small><div class="number" id="quoteCount">0</div></div>
+<div class="card"><small>المقالات</small><div class="number" id="articleCount">0</div></div>
 </div>
 <div class="panel">
 <h2>إدارة المحتوى</h2>
-<p>من هنا ستتمكن من إضافة أعمالك الأدبية وإدارة مكتبتك واقتباساتك ومقالاتك.</p>
-<button class="action primary" onclick="show('books',document.querySelectorAll('nav button')[1])">إضافة كتاب جديد</button>
+<p>أضف كتبك واقتباساتك ومقالاتك واحفظها في قاعدة البيانات.</p>
 </div>
-<div class="notice">هذه النسخة هي واجهة أولية. سنربطها بقاعدة البيانات ونظام تسجيل الدخول والحفظ الآمن في المرحلة التالية.</div>
+<div id="dashboardMessage"></div>
 </section>
 
 <section id="books" class="section">
 <h2>إدارة الكتب</h2>
 <div class="panel">
-<h3>إضافة كتاب جديد</h3>
 <label>عنوان الكتاب</label>
 <input id="bookTitle" placeholder="اسم الكتاب">
 <label>اسم المؤلف</label>
 <input id="bookAuthor" placeholder="اسم المؤلف">
 <label>وصف الكتاب</label>
 <textarea id="bookDesc" placeholder="نبذة عن الكتاب"></textarea>
-<label>صورة الغلاف</label>
-<input type="file" accept="image/jpeg,image/png,image/webp">
-<label>ملف الكتاب PDF</label>
-<input type="file" accept="application/pdf">
 <label>صلاحية ملف PDF</label>
-<select><option>خاص</option><option>قراءة فقط</option><option>السماح بالتنزيل</option></select>
-<button class="action primary" onclick="alert('هذه واجهة تجريبية فقط. سنفعّل الحفظ والرفع بعد ربط الخادم.')">حفظ الكتاب</button>
+<select id="bookAccess">
+<option value="private">خاص</option>
+<option value="read">قراءة فقط</option>
+<option value="download">السماح بالتنزيل</option>
+</select>
+<label>حالة الكتاب</label>
+<select id="bookStatus">
+<option value="draft">مسودة</option>
+<option value="published">منشور</option>
+</select>
+<button class="action primary" onclick="saveBook()">حفظ الكتاب</button>
+<div id="booksMessage"></div>
 </div>
 </section>
 
@@ -90,16 +129,25 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 <h2>دفتر الاقتباسات</h2>
 <div class="panel">
 <label>نص الاقتباس</label>
-<textarea placeholder="اكتب الاقتباس هنا"></textarea>
+<textarea id="quoteText" placeholder="اكتب الاقتباس هنا"></textarea>
 <label>نوع الاقتباس</label>
-<select><option>من أعمالي</option><option>من كتاب قرأته</option></select>
+<select id="quoteType">
+<option value="my_work">من أعمالي</option>
+<option value="reading">من كتاب قرأته</option>
+</select>
 <label>اسم الكتاب</label>
-<input placeholder="عنوان الكتاب">
+<input id="quoteBook" placeholder="عنوان الكتاب">
 <label>اسم المؤلف</label>
-<input placeholder="اسم المؤلف">
+<input id="quoteAuthor" placeholder="اسم المؤلف">
 <label>تعليقك</label>
-<textarea placeholder="أضف تعليقك أو انطباعك"></textarea>
-<button class="action primary" onclick="alert('سنفعّل الحفظ بعد ربط قاعدة البيانات.')">حفظ الاقتباس</button>
+<textarea id="quoteComment" placeholder="أضف تعليقك أو انطباعك"></textarea>
+<label>حالة الاقتباس</label>
+<select id="quoteStatus">
+<option value="draft">مسودة</option>
+<option value="published">منشور</option>
+</select>
+<button class="action primary" onclick="saveQuote()">حفظ الاقتباس</button>
+<div id="quotesMessage"></div>
 </div>
 </section>
 
@@ -107,12 +155,20 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 <h2>المقالات</h2>
 <div class="panel">
 <label>عنوان المقال</label>
-<input placeholder="عنوان المقال">
+<input id="articleTitle" placeholder="عنوان المقال">
+<label>رابط المقال المختصر (Slug)</label>
+<input id="articleSlug" placeholder="مثلاً: my-first-article">
 <label>مقدمة المقال</label>
-<textarea placeholder="مقدمة مختصرة"></textarea>
+<textarea id="articleExcerpt" placeholder="مقدمة مختصرة"></textarea>
 <label>محتوى المقال</label>
-<textarea style="min-height:180px" placeholder="اكتب المقال هنا"></textarea>
-<button class="action primary" onclick="alert('سنفعّل نشر المقالات بعد ربط قاعدة البيانات.')">حفظ المقال</button>
+<textarea id="articleBody" style="min-height:180px" placeholder="اكتب المقال هنا"></textarea>
+<label>حالة المقال</label>
+<select id="articleStatus">
+<option value="draft">مسودة</option>
+<option value="published">منشور</option>
+</select>
+<button class="action primary" onclick="saveArticle()">حفظ المقال</button>
+<div id="articlesMessage"></div>
 </div>
 </section>
 
@@ -120,29 +176,153 @@ footer{text-align:center;color:#777;padding:25px;font-size:12px}
 <h2>إعدادات الإدارة</h2>
 <div class="panel">
 <h3>المستخدمون والصلاحيات</h3>
-<p>سيكون هناك ثلاثة مستويات للصلاحيات:</p>
 <p>المالك: تحكم كامل بالموقع.</p>
 <p>المحرر: إدارة المحتوى والنشر.</p>
-<p>المساعد: رفع الملفات وتجهيز المسودات.</p>
+<p>المساعد: تجهيز المسودات ورفع الملفات وفق الصلاحيات.</p>
 </div>
 <div class="panel">
 <h3>أمان الملفات</h3>
-<p>ستكون ملفات الكتب خاصة افتراضياً، وسيتم تطبيق صلاحية كل كتاب من خلال الخادم.</p>
+<p>صلاحيات ملفات PDF محفوظة لكل كتاب. رفع الملفات وتخزينها يحتاج إلى ربط خدمة التخزين في مرحلة لاحقة.</p>
 </div>
 </section>
-
+</div>
 </div>
 
 <footer>جمال الروسي © الموقع الرسمي</footer>
 
 <script>
+function message(id,text,ok=false){
+const el=document.getElementById(id);
+el.className='message '+(ok?'success':'error');
+el.textContent=text;
+}
+function toggleSetup(show){
+document.getElementById('loginPanel').classList.toggle('hidden',show);
+document.getElementById('setupPanel').classList.toggle('hidden',!show);
+}
+async function createOwner(){
+const key=document.getElementById('setupKey').value;
+const name=document.getElementById('ownerName').value.trim();
+const email=document.getElementById('ownerEmail').value.trim();
+const password=document.getElementById('ownerPassword').value;
+if(!key||!name||!email||password.length<12){
+message('setupMessage','أكمل جميع الحقول، واجعل كلمة المرور 12 حرفاً على الأقل.');
+return;
+}
+try{
+const r=await fetch('/api/setup',{
+method:'POST',
+headers:{'Content-Type':'application/json','x-setup-key':key},
+body:JSON.stringify({name,email,password})
+});
+const d=await r.json();
+if(!r.ok||!d.success){
+message('setupMessage',d.error||'تعذر إنشاء الحساب.');
+return;
+}
+document.getElementById('loginEmail').value=email;
+document.getElementById('loginPassword').value=password;
+document.getElementById('setupKey').value='';
+message('setupMessage','تم إنشاء حساب المالك. جارٍ تسجيل الدخول...',true);
+await login();
+}catch(e){message('setupMessage','تعذر الاتصال بالخادم. حاول مجدداً.');}
+}
+async function login(){
+const email=document.getElementById('loginEmail').value.trim();
+const password=document.getElementById('loginPassword').value;
+if(!email||!password){message('loginMessage','أدخل البريد الإلكتروني وكلمة المرور.');return;}
+try{
+const r=await fetch('/api/login',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+credentials:'same-origin',
+body:JSON.stringify({email,password})
+});
+const d=await r.json();
+if(!r.ok||!d.success){
+message('loginMessage',d.error||'بيانات الدخول غير صحيحة.');
+return;
+}
+document.getElementById('loginArea').style.display='none';
+document.getElementById('dashboard').style.display='block';
+loadCounts();
+}catch(e){message('loginMessage','تعذر الاتصال بالخادم.');}
+}
 function show(id,button){
 document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
 document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
 document.getElementById(id).classList.add('active');
 button.classList.add('active');
 }
+async function apiSave(path,data,messageId){
+try{
+const r=await fetch(path,{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+credentials:'same-origin',
+body:JSON.stringify(data)
+});
+const d=await r.json();
+if(!r.ok||!d.success){
+message(messageId,d.error||'تعذر الحفظ. تحقق من تسجيل الدخول.');
+return false;
+}
+message(messageId,d.message||'تم الحفظ بنجاح.',true);
+loadCounts();
+return true;
+}catch(e){message(messageId,'تعذر الاتصال بالخادم.');return false;}
+}
+function saveBook(){
+const title=document.getElementById('bookTitle').value.trim();
+if(!title){message('booksMessage','عنوان الكتاب مطلوب.');return;}
+apiSave('/api/books',{
+title,
+author:document.getElementById('bookAuthor').value,
+description:document.getElementById('bookDesc').value,
+pdf_access:document.getElementById('bookAccess').value,
+status:document.getElementById('bookStatus').value
+},'booksMessage');
+}
+function saveQuote(){
+const quote_text=document.getElementById('quoteText').value.trim();
+if(!quote_text){message('quotesMessage','نص الاقتباس مطلوب.');return;}
+apiSave('/api/quotes',{
+quote_text,
+quote_type:document.getElementById('quoteType').value,
+book_title:document.getElementById('quoteBook').value,
+book_author:document.getElementById('quoteAuthor').value,
+commentary:document.getElementById('quoteComment').value,
+status:document.getElementById('quoteStatus').value
+},'quotesMessage');
+}
+function saveArticle(){
+const title=document.getElementById('articleTitle').value.trim();
+const slug=document.getElementById('articleSlug').value.trim();
+const body=document.getElementById('articleBody').value.trim();
+if(!title||!slug||!body){message('articlesMessage','العنوان والرابط ومحتوى المقال مطلوبة.');return;}
+apiSave('/api/articles',{
+title,slug,
+excerpt:document.getElementById('articleExcerpt').value,
+body,
+status:document.getElementById('articleStatus').value
+},'articlesMessage');
+}
+async function loadCounts(){
+const endpoints=[
+['/api/books','bookCount','books'],
+['/api/quotes','quoteCount','quotes'],
+['/api/articles','articleCount','articles']
+];
+for(const [url,id,key] of endpoints){
+try{
+const r=await fetch(url,{credentials:'same-origin'});
+if(r.status===401)continue;
+const d=await r.json();
+const items=d[key]||d.results||[];
+if(Array.isArray(items))document.getElementById(id).textContent=items.length;
+}catch(e){}
+}
+}
 </script>
 </body>
 </html>
-
