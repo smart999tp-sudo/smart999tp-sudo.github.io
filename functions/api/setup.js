@@ -15,7 +15,7 @@ async function hashPassword(password) {
     {
       name: "PBKDF2",
       salt,
-      iterations: 310000,
+      iterations: 100000,
       hash: "SHA-256"
     },
     key,
@@ -25,7 +25,7 @@ async function hashPassword(password) {
   const toHex = bytes =>
     Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
 
-  return `pbkdf2$310000$${toHex(salt)}$${toHex(new Uint8Array(hash))}`;
+  return `pbkdf2$100000$${toHex(salt)}$${toHex(new Uint8Array(hash))}`;
 }
 
 function safeEqual(a, b) {
