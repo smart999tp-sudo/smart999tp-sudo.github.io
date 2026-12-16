@@ -1,31 +1,36 @@
 
-export async function onRequestGet({ env }) {
+import { requireAuth } from "./_auth.js";
+
+export async function onRequestGet({ request, env }) {
+  const user = await requireAuth(request, env);
+
+  if (!user) {
+    return Response.json({ success: false, error: "غير مصرح بالدخول" }, { status: 401 });
+  }
+
   try {
     const result = await env.DB.prepare(
       "SELECT id, title, author, description, pdf_access, status, created_at FROM books ORDER BY created_at DESC"
     ).all();
 
-    return Response.json({
-      success: true,
-      books: result.results
-    });
+    return Response.json({ success: true, books: result.results });
   } catch (error) {
-    return Response.json({
-      success: false,
-      error: error.message
-    }, { status: 500 });
+    return Response.json({ success: false, error: "تعذر جلب الكتب" }, { status: 500 });
   }
 }
 
 export async function onRequestPost({ request, env }) {
+  const user = await requireAuth(request, env);
+
+  if (!user) {
+    return Response.json({ success: false, error: "غير مصرح بالدخول" }, { status: 401 });
+  }
+
   try {
     const data = await request.json();
 
     if (!data.title || !data.title.trim()) {
-      return Response.json({
-        success: false,
-        error: "عنوان الكتاب مطلوب"
-      }, { status: 400 });
+      return Response.json({ success: false, error: "عنوان الكتاب مطلوب" }, { status: 400 });
     }
 
     const id = crypto.randomUUID();
@@ -35,14 +40,10 @@ export async function onRequestPost({ request, env }) {
       ? data.status : "draft";
 
     await env.DB.prepare(
-      "INSERT INTO books (id, title, author, description, pdf_access, status) VALUES (?, ?, ?, ?, ?, ?)"
+      "INSERT INTO books (id, title, author, description, pdf_access, status, created_by) VALUES (?, ?, ?, ?, ?, ?, ?)"
     ).bind(
-      id,
-      data.title.trim(),
-      data.author || "",
-      data.description || "",
-      access,
-      status
+      id, data.title.trim(), data.author || "",
+      data.description || "", access, status, user.id
     ).run();
 
     return Response.json({
@@ -51,9 +52,6 @@ export async function onRequestPost({ request, env }) {
       id
     });
   } catch (error) {
-    return Response.json({
-      success: false,
-      error: error.message
-    }, { status: 500 });
+    return Response.json({ success: false, error: "تعذر حفظ الكتاب" }, { status: 500 });
   }
 }
