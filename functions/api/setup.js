@@ -28,44 +28,47 @@ async function hashPassword(password) {
   return `pbkdf2$310000$${toHex(salt)}$${toHex(new Uint8Array(hash))}`;
 }
 
+function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+
+  let result = 0;
+  for (let i = 0; i < a.length; i++) {
+    result |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return result === 0;
+}
+
 export async function onRequestPost({ request, env }) {
   try {
-    if (!env.ADMIN_SETUP_KEY) {
+    if (!env.ADMIN_SETUP_KEY || !env.DB) {
       return Response.json({
         success: false,
-        error: "مفتاح الإعداد غير مضبوط"
+        error: "إعدادات الخادم أو قاعدة البيانات غير مكتملة"
       }, { status: 500 });
     }
 
     const suppliedKey = request.headers.get("x-setup-key") || "";
 
-    if (
-      suppliedKey.length !== env.ADMIN_SETUP_KEY.length ||
-      !crypto.subtle.timingSafeEqual
-    ) {
-      if (suppliedKey !== env.ADMIN_SETUP_KEY) {
-        return Response.json({
-          success: false,
-          error: "مفتاح الإعداد غير صحيح"
-        }, { status: 403 });
-      }
-    } else if (suppliedKey !== env.ADMIN_SETUP_KEY) {
+    if (!safeEqual(suppliedKey, env.ADMIN_SETUP_KEY)) {
       return Response.json({
         success: false,
-        error: "مفتاح الإعداد غير صحيح"
+        error: "مفتاح التأسيس غير صحيح"
       }, { status: 403 });
     }
 
     const data = await request.json();
 
     if (
-      !data.name || !data.email ||
-      !data.password ||
+      typeof data.name !== "string" ||
+      typeof data.email !== "string" ||
+      typeof data.password !== "string" ||
+      !data.name.trim() ||
+      !data.email.trim() ||
       data.password.length < 12
     ) {
       return Response.json({
         success: false,
-        error: "أدخل الاسم والبريد وكلمة مرور لا تقل عن 12 حرفاً"
+        error: "تحقق من الاسم والبريد وكلمة المرور (12 حرفاً على الأقل)"
       }, { status: 400 });
     }
 
@@ -96,10 +99,13 @@ export async function onRequestPost({ request, env }) {
       success: true,
       message: "تم إنشاء حساب المالك بنجاح"
     });
+
   } catch (error) {
+    console.error("SETUP ERROR:", error);
+
     return Response.json({
       success: false,
-      error: "تعذر إنشاء الحساب. تحقق من البيانات."
+      error: "حدث خطأ داخلي أثناء إنشاء الحساب. راجع سجلات الخادم."
     }, { status: 500 });
   }
 }
