@@ -29,7 +29,7 @@ async function verifyPassword(password, stored) {
   }
 
   const iterations = Number(parts[1]);
-  if (!Number.isInteger(iterations) || iterations !== 310000) {
+  if (!Number.isInteger(iterations) || iterations !== 100000) {
     return false;
   }
 
@@ -130,6 +130,8 @@ export async function onRequestPost({ request, env }) {
     });
 
   } catch (error) {
+    console.error("LOGIN ERROR:", error);
+
     return Response.json({
       success: false,
       error: "حدث خطأ أثناء تسجيل الدخول"
