@@ -30,8 +30,13 @@ export async function onRequestGet({ request, env }) {
     const key = kind === "pdf" ? book.pdf_key : book.cover_key;
     if (!key) return new Response("الملف غير موجود", { status: 404 });
 
-    const object = await env.BOOKS.get(key);
-    if (!object) return new Response("الملف غير موجود", { status: 404 });
+    const result = await env.BOOKS.getWithMetadata(key, {
+      type: "stream"
+    });
+
+    if (!result || !result.value) {
+      return new Response("الملف غير موجود", { status: 404 });
+    }
 
     const isPdf = kind === "pdf";
     const disposition =
@@ -42,11 +47,11 @@ export async function onRequestGet({ request, env }) {
       (isPdf ? ".pdf" : ".jpg")
     );
 
-    return new Response(object.body, {
+    return new Response(result.value, {
       headers: {
         "Content-Type": isPdf
           ? "application/pdf"
-          : (object.httpMetadata?.contentType || "image/jpeg"),
+          : (result.metadata?.contentType || "image/jpeg"),
         "Content-Disposition": `${disposition}; filename*=UTF-8''${filename}`,
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, no-store"
