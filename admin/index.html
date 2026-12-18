@@ -128,123 +128,267 @@ function msg(id,text,ok=false){
 $(id).className='msg '+(ok?'ok':'err');
 $(id).textContent=text;
 }
+
 async function api(url,options={}){
-const r=await fetch(url,{credentials:'same-origin',...options});
+const r=await fetch(url,{
+credentials:'same-origin',
+cache:'no-store',
+...options
+});
 let d={};
 try{d=await r.json()}catch{}
-if(!r.ok||d.success===false)throw Error(d.message||d.error||'حدث خطأ');
+if(!r.ok||d.success===false)
+throw Error(d.message||d.error||'حدث خطأ');
 return d;
 }
-async function login(){
-try{
-await api('/api/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
+
+function showApp(){
 $('login').classList.add('hidden');
 $('app').classList.remove('hidden');
-await refresh();
-}catch(e){msg('loginMsg',e.message)}
 }
+
+async function restoreSession(){
+try{
+const d=await api('/api/session',{method:'GET'});
+if(d.success){
+showApp();
+await refresh();
+}
+}catch(e){
+$('login').classList.remove('hidden');
+$('app').classList.add('hidden');
+}
+}
+
+async function login(){
+try{
+await api('/api/login',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({
+email:$('email').value.trim(),
+password:$('password').value
+})
+});
+showApp();
+await refresh();
+}catch(e){
+msg('loginMsg',e.message);
+}
+}
+
 async function logout(){
-try{await api('/api/logout',{method:'POST'})}catch{}
+try{
+await api('/api/logout',{method:'POST'});
+}catch(e){}
 location.reload();
 }
+
 function tab(id,button){
 document.querySelectorAll('.section').forEach(x=>x.classList.remove('active'));
 document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
 $(id).classList.add('active');
 button.classList.add('active');
 }
+
 function esc(v){
-return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+return String(v??'').replace(/[&<>"']/g,c=>({
+'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+}[c]));
 }
+
 async function refresh(){
 try{
-const [b,q,a]=await Promise.all([api('/api/books'),api('/api/quotes'),api('/api/articles')]);
-books=b.books||[];quotes=q.quotes||[];articles=a.articles||[];
+const [b,q,a]=await Promise.all([
+api('/api/books'),
+api('/api/quotes'),
+api('/api/articles')
+]);
+books=b.books||[];
+quotes=q.quotes||[];
+articles=a.articles||[];
 $('bc').textContent=books.length;
 $('qc').textContent=quotes.length;
 $('ac').textContent=articles.length;
 render();
-}catch(e){alert(e.message)}
+}catch(e){
+alert(e.message);
 }
+}
+
 function render(){
 $('bookList').innerHTML=books.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.author)} — ${x.status==='published'?'منشور':'مسودة'}<br><button onclick="editBook('${x.id}')">تعديل</button><button class="danger" onclick="del('books','${x.id}')">حذف</button></div>`).join('')||'لا توجد كتب';
+
 $('quoteList').innerHTML=quotes.map(x=>`<div class="item"><strong>${esc(x.quote_text)}</strong>${esc(x.book_title)}<br><button onclick="editQuote('${x.id}')">تعديل</button><button class="danger" onclick="del('quotes','${x.id}')">حذف</button></div>`).join('')||'لا توجد اقتباسات';
+
 $('articleList').innerHTML=articles.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.status)}<br><button onclick="editArticle('${x.id}')">تعديل</button><button class="danger" onclick="del('articles','${x.id}')">حذف</button></div>`).join('')||'لا توجد مقالات';
 }
+
 async function uploadFile(id,kind,file){
 if(!file)return;
-const f=new FormData();f.append('file',file);f.append('book_id',id);f.append('kind',kind);
+const f=new FormData();
+f.append('file',file);
+f.append('book_id',id);
+f.append('kind',kind);
 await api('/api/upload',{method:'POST',body:f});
 }
+
 async function saveBook(){
 try{
 const id=$('bookId').value;
-const data={id,title:$('bt').value.trim(),author:$('ba').value,description:$('bd').value,pdf_access:$('bp').value,status:$('bs').value};
+const data={
+id,
+title:$('bt').value.trim(),
+author:$('ba').value,
+description:$('bd').value,
+pdf_access:$('bp').value,
+status:$('bs').value
+};
 if(!data.title)throw Error('عنوان الكتاب مطلوب');
-const result=await api('/api/books',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+
+const result=await api('/api/books',{
+method:id?'PUT':'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(data)
+});
 const bookId=id||result.id;
+
 await uploadFile(bookId,'pdf',$('pdf').files[0]);
 await uploadFile(bookId,'cover',$('cover').files[0]);
+
 msg('bm','تم حفظ الكتاب وملفاته بنجاح',true);
-clearBook();await refresh();
-}catch(e){msg('bm',e.message)}
+clearBook();
+await refresh();
+}catch(e){
+msg('bm',e.message);
 }
+}
+
 function editBook(id){
-const x=books.find(v=>v.id===id);if(!x)return;
-$('bookId').value=x.id;$('bt').value=x.title;$('ba').value=x.author||'';
-$('bd').value=x.description||'';$('bp').value=x.pdf_access;$('bs').value=x.status;
+const x=books.find(v=>v.id===id);
+if(!x)return;
+$('bookId').value=x.id;
+$('bt').value=x.title;
+$('ba').value=x.author||'';
+$('bd').value=x.description||'';
+$('bp').value=x.pdf_access;
+$('bs').value=x.status;
 tab('books',document.querySelectorAll('nav button')[1]);
 }
+
 function clearBook(){
 ['bookId','bt','ba','bd','pdf','cover'].forEach(id=>$(id).value='');
-$('bp').value='private';$('bs').value='draft';
+$('bp').value='private';
+$('bs').value='draft';
 }
+
 async function saveQuote(){
 try{
 const id=$('quoteId').value;
-const d={id,quote_text:$('qt').value.trim(),quote_type:$('qtype').value,book_title:$('qb').value,book_author:$('qa').value,commentary:$('qcomment').value,status:$('qs').value};
+const d={
+id,
+quote_text:$('qt').value.trim(),
+quote_type:$('qtype').value,
+book_title:$('qb').value,
+book_author:$('qa').value,
+commentary:$('qcomment').value,
+status:$('qs').value
+};
 if(!d.quote_text)throw Error('نص الاقتباس مطلوب');
-await api('/api/quotes',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
-msg('qm','تم حفظ الاقتباس',true);clearQuote();await refresh();
-}catch(e){msg('qm',e.message)}
+
+await api('/api/quotes',{
+method:id?'PUT':'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(d)
+});
+
+msg('qm','تم حفظ الاقتباس',true);
+clearQuote();
+await refresh();
+}catch(e){
+msg('qm',e.message);
 }
+}
+
 function editQuote(id){
-const x=quotes.find(v=>v.id===id);if(!x)return;
-$('quoteId').value=x.id;$('qt').value=x.quote_text;$('qtype').value=x.quote_type;
-$('qb').value=x.book_title||'';$('qa').value=x.book_author||'';
-$('qcomment').value=x.commentary||'';$('qs').value=x.status;
+const x=quotes.find(v=>v.id===id);
+if(!x)return;
+$('quoteId').value=x.id;
+$('qt').value=x.quote_text;
+$('qtype').value=x.quote_type;
+$('qb').value=x.book_title||'';
+$('qa').value=x.book_author||'';
+$('qcomment').value=x.commentary||'';
+$('qs').value=x.status;
 tab('quotes',document.querySelectorAll('nav button')[2]);
 }
+
 function clearQuote(){
 ['quoteId','qt','qb','qa','qcomment'].forEach(id=>$(id).value='');
-$('qtype').value='my_work';$('qs').value='draft';
+$('qtype').value='my_work';
+$('qs').value='draft';
 }
+
 async function saveArticle(){
 try{
 const id=$('articleId').value;
-const d={id,title:$('at').value.trim(),slug:$('as').value.trim(),excerpt:$('ae').value,body:$('ab').value.trim(),status:$('ast').value};
+const d={
+id,
+title:$('at').value.trim(),
+slug:$('as').value.trim(),
+excerpt:$('ae').value,
+body:$('ab').value.trim(),
+status:$('ast').value
+};
 if(!d.title||!d.body)throw Error('العنوان والمحتوى مطلوبان');
-await api('/api/articles',{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});
-msg('am','تم حفظ المقال',true);clearArticle();await refresh();
-}catch(e){msg('am',e.message)}
+
+await api('/api/articles',{
+method:id?'PUT':'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify(d)
+});
+
+msg('am','تم حفظ المقال',true);
+clearArticle();
+await refresh();
+}catch(e){
+msg('am',e.message);
 }
+}
+
 function editArticle(id){
-const x=articles.find(v=>v.id===id);if(!x)return;
-$('articleId').value=x.id;$('at').value=x.title;$('as').value=x.slug||'';
-$('ae').value=x.excerpt||'';$('ab').value=x.body;$('ast').value=x.status;
+const x=articles.find(v=>v.id===id);
+if(!x)return;
+$('articleId').value=x.id;
+$('at').value=x.title;
+$('as').value=x.slug||'';
+$('ae').value=x.excerpt||'';
+$('ab').value=x.body;
+$('ast').value=x.status;
 tab('articles',document.querySelectorAll('nav button')[3]);
 }
+
 function clearArticle(){
 ['articleId','at','as','ae','ab'].forEach(id=>$(id).value='');
 $('ast').value='draft';
 }
+
 async function del(type,id){
 if(!confirm('هل تريد الحذف نهائياً؟'))return;
 try{
-await api('/api/'+type,{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id})});
-await refresh();alert('تم الحذف');
-}catch(e){alert(e.message)}
+await api('/api/'+type,{
+method:'DELETE',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({id})
+});
+await refresh();
+alert('تم الحذف');
+}catch(e){
+alert(e.message);
 }
+}
+
+restoreSession();
 </script>
 </body>
 </html>
