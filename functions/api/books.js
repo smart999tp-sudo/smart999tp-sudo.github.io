@@ -65,25 +65,50 @@ export async function onRequestPut({ request, env }) {
 }
 
 export async function onRequestDelete({ request, env }) {
-  const user = await requireAuth(request, env);
-  if (!user) return Response.json({ success: false, message: "غير مصرح" }, { status: 401 });
-  if (user.role !== "owner") return Response.json({ success: false, message: "الحذف للمالك فقط" }, { status: 403 });
-
   try {
+    const user = await requireAuth(request, env);
+    if (!user) return Response.json({ success: false, message: "غير مصرح" }, { status: 401 });
+    if (user.role !== "owner") return Response.json({ success: false, message: "الحذف للمالك فقط" }, { status: 403 });
+
     const d = await request.json();
+    const id = typeof d.id === "string" ? d.id.trim() : "";
+    if (!id) return Response.json({ success: false, message: "معرّف الكتاب مطلوب" }, { status: 400 });
+
     const book = await env.DB.prepare(
       "SELECT pdf_key,cover_key FROM books WHERE id=?"
-    ).bind(d.id).first();
+    ).bind(id).first();
 
     if (!book) return Response.json({ success: false, message: "الكتاب غير موجود" }, { status: 404 });
 
-    if (book.pdf_key && env.BOOKS) await env.BOOKS.delete(book.pdf_key);
-    if (book.cover_key && env.BOOKS) await env.BOOKS.delete(book.cover_key);
+    // Delete the database record first. Storage cleanup must not block deletion.
+    const deleted = await env.DB.prepare("DELETE FROM books WHERE id=?").bind(id).run();
+    if (!deleted.meta?.changes) {
+      return Response.json({ success: false, message: "تعذر حذف سجل الكتاب" }, { status: 500 });
+    }
 
-    await env.DB.prepare("DELETE FROM books WHERE id=?").bind(d.id).run();
+    const keys = [book.pdf_key, book.cover_key].filter(Boolean);
+    let cleanupFailed = false;
 
-    return Response.json({ success: true, message: "تم حذف الكتاب" });
-  } catch {
+    if (keys.length) {
+      if (!env.BOOKS) {
+        cleanupFailed = true;
+      } else {
+        const results = await Promise.allSettled(keys.map(key => env.BOOKS.delete(key)));
+        cleanupFailed = results.some(result => result.status === "rejected");
+      }
+    }
+
+    if (cleanupFailed) console.error("BOOK_DELETE_STORAGE_CLEANUP_FAILED", { id });
+
+    return Response.json({
+      success: true,
+      message: cleanupFailed
+        ? "تم حذف الكتاب، وتعذر حذف بعض ملفاته من التخزين"
+        : "تم حذف الكتاب",
+      warning: cleanupFailed
+    });
+  } catch (error) {
+    console.error("BOOK_DELETE_ERROR", error);
     return Response.json({ success: false, message: "تعذر حذف الكتاب" }, { status: 500 });
   }
 }
