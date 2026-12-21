@@ -12,6 +12,13 @@ export async function onRequestPost({ request, env }) {
       );
     }
 
+    if (!["owner", "editor"].includes(user.role)) {
+      return Response.json(
+        { success: false, message: "صلاحية رفع الملفات غير متاحة لهذا الحساب" },
+        { status: 403 }
+      );
+    }
+
     if (!env.BOOKS) {
       return Response.json(
         { success: false, message: "مساحة التخزين غير مربوطة" },
