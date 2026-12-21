@@ -52,6 +52,7 @@ nav button.active{background:#b69a67;color:#111}
 <button onclick="tab('books',this)">الكتب</button>
 <button onclick="tab('quotes',this)">الاقتباسات</button>
 <button onclick="tab('articles',this)">المقالات</button>
+<button id="usersTab" class="hidden" onclick="tab('users',this);loadUsers()">المستخدمون</button>
 <button onclick="logout()">تسجيل الخروج</button>
 </nav>
 
@@ -117,12 +118,26 @@ nav button.active{background:#b69a67;color:#111}
 </div>
 <h2>المقالات المسجلة</h2><div id="articleList"></div>
 </section>
+
+<section id="users" class="section">
+<h2>إدارة المستخدمين</h2>
+<div class="panel">
+<label>اسم المستخدم</label><input id="un" autocomplete="off">
+<label>البريد الإلكتروني</label><input id="ue" type="email" autocomplete="off">
+<label>كلمة المرور (12 حرفاً على الأقل)</label><input id="up" type="password" autocomplete="new-password">
+<label>الصلاحية</label>
+<select id="ur"><option value="editor">محرر</option><option value="assistant">مساعد</option></select>
+<button class="primary" onclick="createUser()">إنشاء الحساب</button>
+<div id="um"></div>
+</div>
+<h2>الحسابات الحالية</h2><div id="userList"></div>
+</section>
 </div>
 </main>
 
 <script>
 const $=id=>document.getElementById(id);
-let books=[],quotes=[],articles=[],currentRole='assistant';
+let books=[],quotes=[],articles=[],users=[],currentRole='assistant';
 
 function msg(id,text,ok=false){
 $(id).className='msg '+(ok?'ok':'err');
@@ -149,6 +164,7 @@ return d;
 
 function showApp(user){
 currentRole=user&&user.role?user.role:'assistant';
+$('usersTab').classList.toggle('hidden',currentRole!=='owner');
 $('login').classList.add('hidden');
 $('app').classList.remove('hidden');
 document.querySelectorAll('#books > .panel, #quotes > .panel, #articles > .panel').forEach(el=>el.classList.toggle('hidden',currentRole==='assistant'));
@@ -218,6 +234,7 @@ $('bc').textContent=books.length;
 $('qc').textContent=quotes.length;
 $('ac').textContent=articles.length;
 render();
+if(currentRole==='owner') await loadUsers();
 }catch(e){
 alert(e.message);
 }
@@ -231,6 +248,35 @@ $('quoteList').innerHTML=quotes.map(x=>`<div class="item"><strong>${esc(x.quote_
 $('articleList').innerHTML=articles.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.status)}<br>${currentRole!=='assistant'?`<button onclick="editArticle('${x.id}')">تعديل</button>`:''}${currentRole==='owner'?`<button class="danger" onclick="del('articles','${x.id}')">حذف</button>`:''}</div>`).join('')||'لا توجد مقالات';
 }
 
+async function loadUsers(){
+if(currentRole!=='owner')return;
+try{
+const d=await api('/api/users');
+users=d.users||[];
+$('userList').innerHTML=users.map(u=>'<div class="item"><strong>'+esc(u.name)+'</strong>'+esc(u.email)+' — '+(u.role==='editor'?'محرر':'مساعد')+' — '+(Number(u.is_active)?'نشط':'معطل')+'<br><select id="role-'+u.id+'"><option value="editor" '+(u.role==='editor'?'selected':'')+'>محرر</option><option value="assistant" '+(u.role==='assistant'?'selected':'')+'>مساعد</option></select><button onclick="changeUserRole(\''+u.id+'\')">حفظ الصلاحية</button><button onclick="toggleUser(\''+u.id+'\','+(Number(u.is_active)?'false':'true')+')">'+(Number(u.is_active)?'تعطيل الحساب':'تفعيل الحساب')+'</button><button onclick="resetUserPassword(\''+u.id+'\')">تغيير كلمة المرور</button></div>').join('')||'لا يوجد مستخدمون';
+}catch(e){$('userList').textContent=e.message;}
+}
+
+async function createUser(){
+try{
+const d=await api('/api/users',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:$('un').value.trim(),email:$('ue').value.trim(),password:$('up').value,role:$('ur').value})});
+msg('um',d.message||'تم إنشاء الحساب',true);$('un').value='';$('ue').value='';$('up').value='';await loadUsers();
+}catch(e){msg('um',e.message);}
+}
+
+async function changeUserRole(id){
+try{const d=await api('/api/users',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,role:$('role-'+id).value})});alert(d.message||'تم التحديث');await loadUsers();}catch(e){alert(e.message);}
+}
+
+async function toggleUser(id,active){
+if(!confirm(active?'تفعيل هذا الحساب؟':'تعطيل هذا الحساب؟'))return;
+try{const d=await api('/api/users',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,is_active:active})});alert(d.message||'تم التحديث');await loadUsers();}catch(e){alert(e.message);}
+}
+
+async function resetUserPassword(id){
+const password=prompt('أدخل كلمة المرور الجديدة (12 حرفاً على الأقل):');if(password===null)return;
+try{const d=await api('/api/users',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,password})});alert(d.message||'تم تغيير كلمة المرور');}catch(e){alert(e.message);}
+}
 async function uploadFile(id,kind,file){
 if(!file)return;
 const f=new FormData();
