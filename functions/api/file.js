@@ -19,12 +19,14 @@ export async function onRequestGet({ request, env }) {
 
     const user = await requireAuth(request, env);
 
-    if (!user && book.status !== "published") {
+    const canManageFiles = user && ["owner", "editor"].includes(user.role);
+
+    if (book.status !== "published" && !canManageFiles) {
       return new Response("غير موجود", { status: 404 });
     }
 
-    if (!user && kind === "pdf" && book.pdf_access === "private") {
-      return new Response("يتطلب تسجيل الدخول", { status: 401 });
+    if (kind === "pdf" && book.pdf_access === "private" && !canManageFiles) {
+      return new Response("يتطلب حساباً مخولاً", { status: 401 });
     }
 
     const key = kind === "pdf" ? book.pdf_key : book.cover_key;
