@@ -15,6 +15,10 @@ export async function onRequestGet({ request, env }) {
 export async function onRequestPost({ request, env }) {
   const user = await requireAuth(request, env);
   if (!user) return Response.json({ success: false, message: "غير مصرح" }, { status: 401 });
+  if (!["owner", "editor"].includes(user.role)) {
+    return Response.json({ success: false, message: "صلاحية الإضافة والتعديل غير متاحة لهذا الحساب" }, { status: 403 });
+  }
+
 
   try {
     const d = await request.json();
@@ -40,6 +44,10 @@ export async function onRequestPost({ request, env }) {
 export async function onRequestPut({ request, env }) {
   const user = await requireAuth(request, env);
   if (!user) return Response.json({ success: false, message: "غير مصرح" }, { status: 401 });
+  if (!["owner", "editor"].includes(user.role)) {
+    return Response.json({ success: false, message: "صلاحية الإضافة والتعديل غير متاحة لهذا الحساب" }, { status: 403 });
+  }
+
 
   try {
     const d = await request.json();
