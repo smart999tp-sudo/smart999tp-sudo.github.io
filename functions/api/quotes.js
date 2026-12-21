@@ -6,7 +6,9 @@ export async function onRequestGet({ request, env }) {
   if (!user) return Response.json({ success: false, message: "غير مصرح" }, { status: 401 });
 
   const result = await env.DB.prepare(
-    "SELECT id,quote_text,quote_type,book_title,book_author,commentary,status,created_at FROM quotes ORDER BY created_at DESC"
+    user.role === "assistant"
+      ? "SELECT id,quote_text,quote_type,book_title,book_author,commentary,status,created_at FROM quotes WHERE status = 'published' ORDER BY created_at DESC"
+      : "SELECT id,quote_text,quote_type,book_title,book_author,commentary,status,created_at FROM quotes ORDER BY created_at DESC"
   ).all();
 
   return Response.json({ success: true, quotes: result.results });
