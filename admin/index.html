@@ -130,15 +130,20 @@ $(id).textContent=text;
 }
 
 async function api(url,options={}){
-const r=await fetch(url,{
+let r;
+try{
+r=await fetch(url,{
 credentials:'same-origin',
 cache:'no-store',
 ...options
 });
+}catch(e){
+throw Error('تعذر الاتصال بالخادم. تحقق من اتصال الإنترنت ثم أعد المحاولة.');
+}
 let d={};
 try{d=await r.json()}catch{}
 if(!r.ok||d.success===false)
-throw Error(d.message||d.error||'حدث خطأ');
+throw Error(d.message||d.error||('تعذر تنفيذ الطلب ('+r.status+')'));
 return d;
 }
 
@@ -376,13 +381,13 @@ $('ast').value='draft';
 async function del(type,id){
 if(!confirm('هل تريد الحذف نهائياً؟'))return;
 try{
-await api('/api/'+type,{
-method:'DELETE',
+const result=await api('/api/delete',{
+method:'POST',
 headers:{'Content-Type':'application/json'},
-body:JSON.stringify({id})
+body:JSON.stringify({type,id})
 });
 await refresh();
-alert('تم الحذف');
+alert(result.message||'تم الحذف');
 }catch(e){
 alert(e.message);
 }
