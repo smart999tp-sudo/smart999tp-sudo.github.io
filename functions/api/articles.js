@@ -7,7 +7,9 @@ export async function onRequestGet({ request, env }) {
 
   try {
     const result = await env.DB.prepare(
-      "SELECT id,title,slug,excerpt,body,status,created_at FROM articles ORDER BY created_at DESC"
+      user.role === "assistant"
+        ? "SELECT id,title,slug,excerpt,body,status,created_at FROM articles WHERE status = 'published' ORDER BY created_at DESC"
+        : "SELECT id,title,slug,excerpt,body,status,created_at FROM articles ORDER BY created_at DESC"
     ).all();
 
     return Response.json({ success: true, articles: result.results });
