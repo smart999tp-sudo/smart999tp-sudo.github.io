@@ -122,7 +122,7 @@ nav button.active{background:#b69a67;color:#111}
 
 <script>
 const $=id=>document.getElementById(id);
-let books=[],quotes=[],articles=[];
+let books=[],quotes=[],articles=[],currentRole='assistant';
 
 function msg(id,text,ok=false){
 $(id).className='msg '+(ok?'ok':'err');
@@ -147,16 +147,18 @@ throw Error(d.message||d.error||('تعذر تنفيذ الطلب ('+r.status+')'
 return d;
 }
 
-function showApp(){
+function showApp(user){
+currentRole=user&&user.role?user.role:'assistant';
 $('login').classList.add('hidden');
 $('app').classList.remove('hidden');
+document.querySelectorAll('#books > .panel, #quotes > .panel, #articles > .panel').forEach(el=>el.classList.toggle('hidden',currentRole==='assistant'));
 }
 
 async function restoreSession(){
 try{
 const d=await api('/api/session',{method:'GET'});
 if(d.success){
-showApp();
+showApp(d.user);
 await refresh();
 }
 }catch(e){
@@ -167,7 +169,7 @@ $('app').classList.add('hidden');
 
 async function login(){
 try{
-await api('/api/login',{
+const d=await api('/api/login',{
 method:'POST',
 headers:{'Content-Type':'application/json'},
 body:JSON.stringify({
@@ -175,7 +177,7 @@ email:$('email').value.trim(),
 password:$('password').value
 })
 });
-showApp();
+showApp(d.user);
 await refresh();
 }catch(e){
 msg('loginMsg',e.message);
@@ -222,11 +224,11 @@ alert(e.message);
 }
 
 function render(){
-$('bookList').innerHTML=books.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.author)} — ${x.status==='published'?'منشور':'مسودة'}<br><button onclick="editBook('${x.id}')">تعديل</button><button class="danger" onclick="del('books','${x.id}')">حذف</button></div>`).join('')||'لا توجد كتب';
+$('bookList').innerHTML=books.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.author)} — ${x.status==='published'?'منشور':'مسودة'}<br>${currentRole!=='assistant'?`<button onclick="editBook('${x.id}')">تعديل</button>`:''}${currentRole==='owner'?`<button class="danger" onclick="del('books','${x.id}')">حذف</button>`:''}</div>`).join('')||'لا توجد كتب';
 
-$('quoteList').innerHTML=quotes.map(x=>`<div class="item"><strong>${esc(x.quote_text)}</strong>${esc(x.book_title)}<br><button onclick="editQuote('${x.id}')">تعديل</button><button class="danger" onclick="del('quotes','${x.id}')">حذف</button></div>`).join('')||'لا توجد اقتباسات';
+$('quoteList').innerHTML=quotes.map(x=>`<div class="item"><strong>${esc(x.quote_text)}</strong>${esc(x.book_title)}<br>${currentRole!=='assistant'?`<button onclick="editQuote('${x.id}')">تعديل</button>`:''}${currentRole==='owner'?`<button class="danger" onclick="del('quotes','${x.id}')">حذف</button>`:''}</div>`).join('')||'لا توجد اقتباسات';
 
-$('articleList').innerHTML=articles.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.status)}<br><button onclick="editArticle('${x.id}')">تعديل</button><button class="danger" onclick="del('articles','${x.id}')">حذف</button></div>`).join('')||'لا توجد مقالات';
+$('articleList').innerHTML=articles.map(x=>`<div class="item"><strong>${esc(x.title)}</strong>${esc(x.status)}<br>${currentRole!=='assistant'?`<button onclick="editArticle('${x.id}')">تعديل</button>`:''}${currentRole==='owner'?`<button class="danger" onclick="del('articles','${x.id}')">حذف</button>`:''}</div>`).join('')||'لا توجد مقالات';
 }
 
 async function uploadFile(id,kind,file){
